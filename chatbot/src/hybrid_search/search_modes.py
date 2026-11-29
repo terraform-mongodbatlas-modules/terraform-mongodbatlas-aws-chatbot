@@ -8,6 +8,15 @@ class SearchModes:
     keyword: bool = True
     vector: bool = True
     llm: bool = True
+    # Restate a follow-up as a standalone question before the search runs.
+    rewrite: bool = True
+    # Reorder the retrieved candidates with $rerank (settings.rerank_enabled).
+    rerank: bool = False
+
+    @property
+    def rewrites_followups(self) -> bool:
+        # The rewrite is a model call, so "LLM answer" off turns it off too.
+        return self.llm and self.rewrite
 
     def validate_retrieval(self) -> None:
         if self.keyword or self.vector:
