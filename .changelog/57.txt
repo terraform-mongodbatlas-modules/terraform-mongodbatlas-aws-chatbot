@@ -1,0 +1,15 @@
+```release-note:enhancement
+module: Keeps the earlier questions and answers of a chat session and sends the most recent turns to the model with each new question, with `chatbot.llm_history_turns` to set how many
+```
+
+```release-note:enhancement
+module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with `chatbot.rewrite_followups` and a "Rewrite follow-ups" switch in the chat settings
+```
+
+```release-note:enhancement
+module: Adds optional reranking of the retrieved candidates with `$rerank` through `chatbot.rerank_results` and `chatbot.rerank_candidates`, with a "Rerank results" switch in the chat settings
+```
+
+```release-note:enhancement
+module: Adds `chatbot.llm_max_snippets` to set how many of the retrieved chunks the model reads for each answer
+```
