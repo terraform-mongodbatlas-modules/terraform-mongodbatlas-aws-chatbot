@@ -55,8 +55,7 @@ async def generate_answer(
 ) -> GenerateResult:
     if settings.enable_llm:
         context = _build_context(references, max_snippets=settings.llm_max_snippets)
-        turns = recent_turns(history, settings.llm_history_turns)
-        prompt = _build_prompt(query, context, history=turns)
+        prompt = _build_prompt(query, context, history=history)
         answer = await llm_module.run_rag_prompt(prompt, settings=settings)
         return GenerateResult(answer=answer)
     return GenerateResult(answer="Retrieval-only mode (ENABLE_LLM=false). See sources below.")

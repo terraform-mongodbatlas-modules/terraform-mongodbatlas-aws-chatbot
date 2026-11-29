@@ -297,10 +297,7 @@ The vendored chat app. Enabled by default; every field defaults to the demo.
 - `task_cpu` / `task_memory`: exact ECS units, overriding `container_size`.
 - `system_prompt`: the RAG system prompt the app answers with. Null keeps the app default, which answers only from the retrieved context, declines when the context is insufficient, and leads with short bullet points followed by a paragraph of details.
 - `llm_max_snippets`: how many of the retrieved chunks the model reads for each answer. Null keeps the app default of 5; the search returns 20.
-- `llm_history_turns`: how many earlier turns of the chat session the model sees with each new question, so a follow-up can refer back. Null keeps the app default of 10; 0 sends each question on its own.
-- `rewrite_followups`: true has the model restate a follow-up such as "and what will it cost?" as a standalone question before the search runs; the chat shows what it searched for. One extra model call per follow-up. Null keeps the app default of true, which a user can flip per session in the chat settings.
-- `rerank_results`: true reorders the retrieved candidates with Atlas native reranking (`$rerank`) before the answer and adds a "Rerank results" switch to the chat settings. Needs MongoDB 9.0 or later on the cluster and Native Reranking enabled in the Atlas project settings; the module does not turn that setting on. Null keeps the app default of false.
-- `rerank_candidates`: how many retrieved candidates the reranker reads, from 1 to 1000. Null keeps the app default of 80.
+- `llm_history_turns`: how many earlier turns of the chat session the model sees with each new question, so a follow-up can refer back. Null keeps the app default of 10; 0 sends each question on its own and searches every message as typed.
 - `db_access`: the database and role the app authenticates as. The grant covers the whole database, because the chat profile dropdown lists and serves every registered profile in it.
 - `routing`: the path pattern and listener priority on the shared edge. Defaults to `/*` at priority 100.
 - `internet_egress`: allow HTTPS egress from the app security group through NAT.
@@ -321,9 +318,6 @@ object({
 
   llm_max_snippets  = optional(number)
   llm_history_turns = optional(number)
-  rewrite_followups = optional(bool)
-  rerank_results    = optional(bool)
-  rerank_candidates = optional(number)
   db_access = optional(object({
     database_name = optional(string, "hybrid_search")
     role_name     = optional(string, "readWrite")

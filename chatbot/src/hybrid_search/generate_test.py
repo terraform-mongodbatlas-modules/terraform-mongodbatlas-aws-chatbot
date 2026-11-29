@@ -112,14 +112,14 @@ async def test_generate_answer_puts_earlier_turns_before_the_question(monkeypatc
     await generate_module.generate_answer(
         "and the next one?",
         _ONE_REFERENCE,
-        settings=_llm_settings(llm_history_turns=1),
+        settings=_llm_settings(),
         history=_HISTORY,
     )
 
-    # llm_history_turns = 1: only the last turn travels with the question.
     prompt = mock_run.await_args.args[0]
     assert prompt.endswith(
         "Conversation so far:\n"
+        "User: first question\nAssistant: first answer\n\n"
         "User: second question\nAssistant: second answer\n\n"
         "Question: and the next one?\n\nContext:\nc"
     )

@@ -25,14 +25,12 @@ logger = logging.getLogger(__name__)
 
 
 def _retrieval_status(search_result: SearchResult, modes: SearchModes) -> str:
-    # With a rerank the hit scores below are rerank scores, so the header says so.
-    reranked = " · reranked ($rerank)" if modes.rerank else ""
     if not modes.vector:
-        return f"Keyword search (no query embedding){reranked}"
+        return "Keyword search (no query embedding)"
     header = retrieval_header(search_result.pipeline)
     count = len(search_result.references)
     noun = "hit" if count == 1 else "hits"
-    return f"{header}{reranked} · {count} {noun}"
+    return f"{header} · {count} {noun}"
 
 
 def _source_lines(references: list[dict[str, Any]]) -> list[str]:
@@ -94,10 +92,7 @@ async def _search_text(
             step.name = "Follow-up rewrite failed · searching as typed"
             step.output = f"The search ran on the message as typed.\n\nRewrite error: {exc}"
         else:
-            if search_text == query:
-                step.name = "Follow-up stands on its own · searching as typed"
-            else:
-                step.name = f"Searching for: {search_text}"
+            step.name = f"Searching for: {search_text}"
             step.output = f"**Typed:** {query}\n\n**Searched for:** {search_text}"
         await step.update()
     return search_text

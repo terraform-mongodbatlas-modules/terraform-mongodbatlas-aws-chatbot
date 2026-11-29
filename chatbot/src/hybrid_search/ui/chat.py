@@ -64,7 +64,6 @@ from hybrid_search.ui.query_steps import run_query_with_steps
 from hybrid_search.ui.search_settings import (
     SEARCH_MODES_KEY,
     confirmation_message,
-    default_modes,
     modes_from_settings,
     send_default_settings,
 )
@@ -194,10 +193,7 @@ async def on_chat_start():
         return
     set_ui_mode(UiMode.QUERY)
     await cl.context.emitter.set_commands([INGEST_COMMAND, DELETE_COMMAND, DEMO_COMMAND])
-    await send_default_settings(
-        default_modes(rewrite_followups=settings.rewrite_followups, rerank=settings.rerank_enabled),
-        rerank_available=settings.rerank_enabled,
-    )
+    await send_default_settings()
 
 
 @cl.on_chat_end

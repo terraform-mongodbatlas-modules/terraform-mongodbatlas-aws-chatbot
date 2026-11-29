@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from hybrid_search import llm as llm_module
-from hybrid_search.generate import Turn, format_conversation, recent_turns
+from hybrid_search.generate import Turn, format_conversation
 from hybrid_search.settings import HybridSearchSettings
 
 # A follow-up such as "and what will it cost?" names nothing to search for, so the
@@ -29,20 +29,12 @@ async def rewrite_followup(
 ) -> str:
     """Return the text to search for: the follow-up restated to stand on its own.
 
-    The message comes back exactly as typed when there is no earlier turn to resolve
-    it against (no model call is made), when the model returns it unchanged, and when
-    the model's reply is not usable as a search.
+    The message comes back as typed when the model's reply is not usable as a search.
     """
-    turns = recent_turns(history, settings.llm_history_turns)
-    if not turns:
-        return query
     reply = await llm_module.run_prompt(
-        _build_prompt(query, turns), settings=settings, system_prompt=REWRITE_SYSTEM_PROMPT
+        _build_prompt(query, history), settings=settings, system_prompt=REWRITE_SYSTEM_PROMPT
     )
-    search_text = _usable_search_text(reply)
-    if search_text is None or _same_text(search_text, query):
-        return query
-    return search_text
+    return _usable_search_text(reply) or query
 
 
 def _build_prompt(query: str, turns: Sequence[Turn]) -> str:
@@ -59,7 +51,3 @@ def _usable_search_text(reply: str) -> str | None:
     if not text or len(text) > MAX_SEARCH_TEXT_CHARS:
         return None
     return text
-
-
-def _same_text(left: str, right: str) -> bool:
-    return " ".join(left.split()).casefold() == " ".join(right.split()).casefold()

@@ -197,20 +197,6 @@ async def test_retrieval_status_counts_hits():
 
 
 @pytest.mark.asyncio
-async def test_retrieval_status_says_when_the_hits_were_reranked():
-    fused = query_steps._retrieval_status(
-        SearchResult(references=_REFERENCES, pipeline=RetrievalPipeline.RANK_FUSION),
-        SearchModes(rerank=True),
-    )
-    keyword = query_steps._retrieval_status(
-        SearchResult(references=_REFERENCES, pipeline=RetrievalPipeline.KEYWORD),
-        SearchModes(vector=False, rerank=True),
-    )
-    assert fused == "Keyword + vector retrieval ($rankFusion) · reranked ($rerank) · 1 hit"
-    assert keyword == "Keyword search (no query embedding) · reranked ($rerank)"
-
-
-@pytest.mark.asyncio
 async def test_retrieval_status_keyword_only():
     status = query_steps._retrieval_status(
         SearchResult(references=[], pipeline=RetrievalPipeline.KEYWORD),
@@ -308,17 +294,6 @@ async def test_run_query_with_steps_searches_as_typed_when_rewriting_is_off(mode
 
     rewrite.assert_not_awaited()
     assert retrieve.await_args.args == ("and the next one?",)
-
-
-@pytest.mark.asyncio
-async def test_run_query_with_steps_says_when_the_follow_up_was_searched_as_typed():
-    # rewrite_followup returns the message itself when it already stands on its own.
-    rewrite = AsyncMock(return_value="and the next one?")
-
-    retrieve, _answer, steps = await _run_follow_up(rewrite)
-
-    assert retrieve.await_args.args == ("and the next one?",)
-    assert "Follow-up stands on its own · searching as typed" in [step.name for step in steps]
 
 
 @pytest.mark.asyncio
