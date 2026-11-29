@@ -10,6 +10,13 @@ class SearchModes:
     llm: bool = True
     # Restate a follow-up as a standalone question before the search runs.
     rewrite: bool = True
+    # Reorder the hybrid search results with $rerank (settings.rerank_enabled).
+    rerank: bool = False
+
+    @property
+    def reranks(self) -> bool:
+        # Only hybrid search has a rerank stage.
+        return self.rerank and self.keyword and self.vector
 
     @property
     def rewrites_followups(self) -> bool:

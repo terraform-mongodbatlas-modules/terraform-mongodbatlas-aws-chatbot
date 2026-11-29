@@ -28,6 +28,9 @@ def _retrieval_status(search_result: SearchResult, modes: SearchModes) -> str:
     if not modes.vector:
         return "Keyword search (no query embedding)"
     header = retrieval_header(search_result.pipeline)
+    if modes.reranks:
+        # The hit scores below are rerank scores, so the header says so.
+        header += " · reranked ($rerank)"
     count = len(search_result.references)
     noun = "hit" if count == 1 else "hits"
     return f"{header} · {count} {noun}"

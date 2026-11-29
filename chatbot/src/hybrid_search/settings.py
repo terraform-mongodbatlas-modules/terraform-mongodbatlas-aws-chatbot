@@ -64,6 +64,10 @@ class HybridSearchSettings(BaseSettings):
     # Earlier question-and-answer turns of a chat session the model sees with each
     # new question, so a follow-up can refer back. 0 sends every question on its own.
     llm_history_turns: int = Field(default=10, ge=0)
+    # Reorder the hybrid search results with Atlas native reranking ($rerank). Off
+    # by default: it needs MongoDB 9.0 or later and Native Reranking enabled in
+    # the Atlas project. When true, the chat shows a "Rerank results" switch.
+    rerank_enabled: bool = False
     llm_provider: LlmProvider = "anthropic"
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-4-20250514"
