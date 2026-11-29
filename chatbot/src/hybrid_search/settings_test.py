@@ -159,6 +159,24 @@ def test_llm_max_snippets_rejects_zero_or_negative():
         _settings(llm_max_snippets=-1)
 
 
+def test_llm_history_turns_rejects_negative():
+    with pytest.raises(ValueError, match="llm_history_turns"):
+        _settings(llm_history_turns=-1)
+
+
+def test_rerank_is_off_by_default():
+    settings = _settings()
+    assert settings.rerank_enabled is False
+    assert settings.rerank_model == "rerank-2.5"
+    assert settings.rerank_candidates == 80
+
+
+@pytest.mark.parametrize("candidates", [0, 1001])
+def test_rerank_candidates_stay_within_what_the_stage_accepts(candidates):
+    with pytest.raises(ValueError, match="rerank_candidates"):
+        _settings(rerank_candidates=candidates)
+
+
 def test_document_dirs_defaults_to_bundled_corpus():
     assert _settings().document_dirs == [Path("assets/document_dirs")]
 

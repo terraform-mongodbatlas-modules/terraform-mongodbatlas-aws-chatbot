@@ -61,6 +61,20 @@ class HybridSearchSettings(BaseSettings):
     # search pipeline orders hits by relevance first), so the prompt stays
     # bounded while top_k controls how much is retrieved.
     llm_max_snippets: int = Field(default=5, ge=1)
+    # Earlier question-and-answer turns of a chat session the model sees with each
+    # new question, so a follow-up can refer back. 0 sends every question on its own.
+    llm_history_turns: int = Field(default=10, ge=0)
+    # Restate a follow-up ("and what will it cost?") as a standalone question
+    # before the search runs: one extra model call per follow-up, none on the
+    # first message. The default of the chat's "Rewrite follow-ups" switch.
+    rewrite_followups: bool = True
+    # Reorder the retrieved candidates with Atlas native reranking ($rerank). Off
+    # by default: it needs MongoDB 9.0 or later and Native Reranking enabled in
+    # the Atlas project. When true, the chat shows a "Rerank results" switch.
+    rerank_enabled: bool = False
+    rerank_model: str = "rerank-2.5"
+    # Candidates the retrieval hands to the reranker. $rerank accepts at most 1000.
+    rerank_candidates: int = Field(default=80, ge=1, le=1000)
     llm_provider: LlmProvider = "anthropic"
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str = "claude-sonnet-4-20250514"
