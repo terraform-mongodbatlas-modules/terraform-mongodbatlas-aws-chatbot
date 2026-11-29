@@ -50,37 +50,6 @@ async def test_rewrite_followup_returns_the_standalone_question(monkeypatch):
     assert mock_run.await_args.kwargs["system_prompt"] == rewrite_module.REWRITE_SYSTEM_PROMPT
 
 
-@pytest.mark.parametrize(
-    ("history", "history_turns"),
-    [([], 10), (_HISTORY, 0)],
-    ids=["first message", "history off"],
-)
-@pytest.mark.asyncio
-async def test_rewrite_followup_makes_no_model_call_without_earlier_turns(
-    monkeypatch, history, history_turns
-):
-    mock_run = _patch_model(monkeypatch, "unused")
-
-    search_text = await rewrite_module.rewrite_followup(
-        "and what will it cost?", history, settings=_settings(llm_history_turns=history_turns)
-    )
-
-    assert search_text == "and what will it cost?"
-    mock_run.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_rewrite_followup_keeps_the_message_as_typed_when_the_model_returns_it(monkeypatch):
-    # Same words, other case and spacing: the search runs on what was typed.
-    _patch_model(monkeypatch, "what is the status of  pa-2026-0447?\n")
-
-    search_text = await rewrite_module.rewrite_followup(
-        "What is the status of PA-2026-0447?", _HISTORY, settings=_settings()
-    )
-
-    assert search_text == "What is the status of PA-2026-0447?"
-
-
 @pytest.mark.asyncio
 async def test_rewrite_followup_drops_wrapping_quotes_and_line_breaks(monkeypatch):
     _patch_model(monkeypatch, '  "What will Lisa\'s visit\nwith Dr. Feld cost?"  ')

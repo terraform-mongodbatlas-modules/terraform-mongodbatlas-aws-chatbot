@@ -3,11 +3,7 @@ module: Keeps the earlier questions and answers of a chat session and sends the 
 ```
 
 ```release-note:enhancement
-module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with `chatbot.rewrite_followups` and a "Rewrite follow-ups" switch in the chat settings
-```
-
-```release-note:enhancement
-module: Adds optional reranking of the retrieved candidates with `$rerank` through `chatbot.rerank_results` and `chatbot.rerank_candidates`, with a "Rerank results" switch in the chat settings
+module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with a "Rewrite follow-ups" switch in the chat settings
 ```
 
 ```release-note:enhancement

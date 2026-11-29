@@ -10,7 +10,6 @@ from hybrid_search.ingest import IngestedFile
 from hybrid_search.settings import DEFAULT_RAG_SYSTEM_PROMPT, HybridSearchSettings
 from hybrid_search.ui.demo import Mode
 from hybrid_search.ui.profiles import CollectionProfile, ProfileListing
-from hybrid_search.search_modes import SearchModes
 
 
 class _FakeSession:
@@ -225,7 +224,7 @@ def _patch_startup(
     async def fake_load_startup_status(collection: object, *, name: str) -> None:
         return None
 
-    async def fake_send_default_settings(*args: object, **kwargs: object) -> None:
+    async def fake_send_default_settings() -> None:
         return None
 
     monkeypatch.setattr(chat_module, "get_settings", lambda: settings)
@@ -514,23 +513,3 @@ async def test_handle_query_does_not_remember_a_reply_without_an_answer(monkeypa
     await chat_module._handle_query("first")
 
     assert session.get(chat_module.HISTORY_KEY) is None
-
-
-@pytest.mark.parametrize("rerank_enabled", [True, False])
-@pytest.mark.asyncio
-async def test_on_chat_start_starts_the_gear_from_the_deployments_settings(
-    monkeypatch, rerank_enabled
-):
-    _session, _sent = _patch_startup(monkeypatch, listing=LISTING)
-    settings = _query_settings(rerank_enabled=rerank_enabled, rewrite_followups=False)
-    started: list[tuple[SearchModes, bool]] = []
-
-    async def fake_send_default_settings(modes: SearchModes, *, rerank_available: bool) -> None:
-        started.append((modes, rerank_available))
-
-    monkeypatch.setattr(chat_module, "get_settings", lambda: settings)
-    monkeypatch.setattr(chat_module, "send_default_settings", fake_send_default_settings)
-
-    await chat_module.on_chat_start()
-
-    assert started == [(SearchModes(rewrite=False, rerank=rerank_enabled), rerank_enabled)]
