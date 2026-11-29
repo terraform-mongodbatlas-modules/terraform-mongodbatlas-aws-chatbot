@@ -193,7 +193,7 @@ async def on_chat_start():
         return
     set_ui_mode(UiMode.QUERY)
     await cl.context.emitter.set_commands([INGEST_COMMAND, DELETE_COMMAND, DEMO_COMMAND])
-    await send_default_settings()
+    await send_default_settings(rerank=settings.rerank_enabled)
 
 
 @cl.on_chat_end

@@ -387,6 +387,7 @@ run "chatbot_answer_settings_reach_the_container_env" {
     chatbot = {
       llm_max_snippets  = 20
       llm_history_turns = 0
+      rerank_results    = true
     }
   }
 
@@ -399,14 +400,19 @@ run "chatbot_answer_settings_reach_the_container_env" {
     condition     = local.app_env.LLM_HISTORY_TURNS == "0"
     error_message = "chatbot.llm_history_turns = 0 should land in the container env as LLM_HISTORY_TURNS, not be dropped"
   }
+
+  assert {
+    condition     = local.app_env.RERANK_ENABLED == "true"
+    error_message = "chatbot.rerank_results should land in the container env as RERANK_ENABLED"
+  }
 }
 
 run "chatbot_answer_settings_are_omitted_by_default" {
   command = plan
 
   assert {
-    condition     = !contains(keys(local.app_env), "LLM_MAX_SNIPPETS") && !contains(keys(local.app_env), "LLM_HISTORY_TURNS")
-    error_message = "Unset chatbot answer settings should leave the app defaults in place"
+    condition     = !contains(keys(local.app_env), "LLM_MAX_SNIPPETS") && !contains(keys(local.app_env), "LLM_HISTORY_TURNS") && !contains(keys(local.app_env), "RERANK_ENABLED")
+    error_message = "Unset chatbot answer and search settings should leave the app defaults in place"
   }
 }
 

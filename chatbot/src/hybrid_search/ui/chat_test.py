@@ -224,7 +224,7 @@ def _patch_startup(
     async def fake_load_startup_status(collection: object, *, name: str) -> None:
         return None
 
-    async def fake_send_default_settings() -> None:
+    async def fake_send_default_settings(*, rerank: bool = False) -> None:
         return None
 
     monkeypatch.setattr(chat_module, "get_settings", lambda: settings)
@@ -503,3 +503,24 @@ async def test_handle_query_does_not_remember_a_reply_without_an_answer(monkeypa
     await chat_module._handle_query("first")
 
     assert session.get(chat_module.HISTORY_KEY) is None
+
+
+@pytest.mark.parametrize("rerank_enabled", [True, False])
+@pytest.mark.asyncio
+async def test_on_chat_start_offers_rerank_where_the_deployment_enables_it(
+    monkeypatch, rerank_enabled
+):
+    _session, _sent = _patch_startup(monkeypatch, listing=LISTING)
+    started: list[bool] = []
+
+    async def fake_send_default_settings(*, rerank: bool) -> None:
+        started.append(rerank)
+
+    monkeypatch.setattr(
+        chat_module, "get_settings", lambda: _query_settings(rerank_enabled=rerank_enabled)
+    )
+    monkeypatch.setattr(chat_module, "send_default_settings", fake_send_default_settings)
+
+    await chat_module.on_chat_start()
+
+    assert started == [rerank_enabled]

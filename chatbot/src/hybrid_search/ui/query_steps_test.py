@@ -197,6 +197,21 @@ async def test_retrieval_status_counts_hits():
 
 
 @pytest.mark.asyncio
+async def test_retrieval_status_says_when_the_hits_were_reranked():
+    fused = query_steps._retrieval_status(
+        SearchResult(references=_REFERENCES, pipeline=RetrievalPipeline.RANK_FUSION),
+        SearchModes(rerank=True),
+    )
+    # Keyword only: the switch is on, but only hybrid search reranks.
+    keyword = query_steps._retrieval_status(
+        SearchResult(references=_REFERENCES, pipeline=RetrievalPipeline.KEYWORD),
+        SearchModes(vector=False, rerank=True),
+    )
+    assert fused == "Keyword + vector retrieval ($rankFusion) · reranked ($rerank) · 1 hit"
+    assert keyword == "Keyword search (no query embedding)"
+
+
+@pytest.mark.asyncio
 async def test_retrieval_status_keyword_only():
     status = query_steps._retrieval_status(
         SearchResult(references=[], pipeline=RetrievalPipeline.KEYWORD),
