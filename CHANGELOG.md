@@ -12,14 +12,19 @@ NOTES:
 
 ENHANCEMENTS:
 
+* module: Adds `chatbot.llm_max_snippets` to set how many of the retrieved chunks the model reads for each answer ([#57](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/57))
 * module: Adds `overrides.build_artifacts_dir` to place the generated `.build` and `.render` trees, so two module calls in one working directory keep separate artifacts ([#54](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/54))
 * module: Adds a `_chatbot_profiles` registry with one document per chat profile, storing that corpus's label, demo questions, and system prompt, plus `hybrid-search register` to register a collection ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 * module: Adds a `corpus.yaml` manifest and `hybrid-search register-corpus` (plus `just register-corpus`) so a corpus directory registers as a chat profile in one command, and lets `just dump-local-env` and the local compose carry `chatbot.system_prompt` to the app ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Adds optional reranking of the hybrid search results with `$rerank` through `chatbot.rerank_results`, with a "Rerank results" switch in the chat settings ([#57](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/57))
+* module: Keeps the earlier questions and answers of a chat session and sends the most recent turns to the model with each new question, with `chatbot.llm_history_turns` to set how many ([#57](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/57))
 * module: Lets a visitor pick a registered chunks collection from a chat profile dropdown, with the default profile keeping the bundled corpus behavior ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with a "Rewrite follow-ups" switch in the chat settings and `chatbot.rewrite_system_prompt` to change the prompt it uses ([#57](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/57))
 * module: Retries index creation on startup, drops and recreates `FAILED` indexes, records the startup error on the default profile document, and adds `hybrid-search index-create --recreate` ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 
 BUG FIXES:
 
+* module: Lists only the sources the answer was written from below each answer, not every retrieved file ([#57](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/57))
 * module: Rebuilds the app image when the ECR repository changes, so deploying into another AWS region pushes the image instead of leaving the ECS service unable to pull it ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 * module: Replaces the CloudFront VPC origin when its load balancer changes, instead of failing on an origin that a distribution still references ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 * module: Reports an index the app has not created as `MISSING` instead of `PENDING`, so a failed startup no longer looks like a build that never finishes ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
