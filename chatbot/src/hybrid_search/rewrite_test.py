@@ -35,7 +35,9 @@ async def test_rewrite_followup_returns_the_standalone_question(monkeypatch):
     mock_run = _patch_model(monkeypatch, "What will Lisa's visit with Dr. Feld cost?")
 
     search_text = await rewrite_module.rewrite_followup(
-        "and what will it cost?", _HISTORY, settings=_settings()
+        "and what will it cost?",
+        _HISTORY,
+        settings=_settings(rewrite_system_prompt="Restate the message."),
     )
 
     assert search_text == "What will Lisa's visit with Dr. Feld cost?"
@@ -47,7 +49,7 @@ async def test_rewrite_followup_returns_the_standalone_question(monkeypatch):
         "Standalone question:"
     )
     # Its own system prompt: the RAG prompt would have the model answer.
-    assert mock_run.await_args.kwargs["system_prompt"] == rewrite_module.REWRITE_SYSTEM_PROMPT
+    assert mock_run.await_args.kwargs["system_prompt"] == "Restate the message."
 
 
 @pytest.mark.asyncio

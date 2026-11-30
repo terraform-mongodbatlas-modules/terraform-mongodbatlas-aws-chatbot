@@ -390,12 +390,15 @@ locals {
       RAG_SYSTEM_PROMPT = var.chatbot.system_prompt
     },
     # The app reads these from its settings; unset keeps the app defaults
-    # (5 snippets, 10 turns, rerank off).
+    # (5 snippets, 10 turns, the built-in rewrite prompt, rerank off).
     var.chatbot.llm_max_snippets == null ? {} : {
       LLM_MAX_SNIPPETS = tostring(var.chatbot.llm_max_snippets)
     },
     var.chatbot.llm_history_turns == null ? {} : {
       LLM_HISTORY_TURNS = tostring(var.chatbot.llm_history_turns)
+    },
+    var.chatbot.rewrite_system_prompt == null ? {} : {
+      REWRITE_SYSTEM_PROMPT = var.chatbot.rewrite_system_prompt
     },
     var.chatbot.rerank_results == null ? {} : {
       RERANK_ENABLED = tostring(var.chatbot.rerank_results)

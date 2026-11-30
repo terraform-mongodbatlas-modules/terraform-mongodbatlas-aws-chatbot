@@ -3,7 +3,7 @@ module: Keeps the earlier questions and answers of a chat session and sends the 
 ```
 
 ```release-note:enhancement
-module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with a "Rewrite follow-ups" switch in the chat settings
+module: Restates a follow-up as a standalone question before the search runs and shows the text it searched for, with a "Rewrite follow-ups" switch in the chat settings and `chatbot.rewrite_system_prompt` to change the prompt it uses
 ```
 
 ```release-note:enhancement

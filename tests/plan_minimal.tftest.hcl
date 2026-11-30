@@ -385,9 +385,10 @@ run "chatbot_answer_settings_reach_the_container_env" {
 
   variables {
     chatbot = {
-      llm_max_snippets  = 20
-      llm_history_turns = 0
-      rerank_results    = true
+      llm_max_snippets      = 20
+      llm_history_turns     = 0
+      rewrite_system_prompt = "Restate the message."
+      rerank_results        = true
     }
   }
 
@@ -402,6 +403,11 @@ run "chatbot_answer_settings_reach_the_container_env" {
   }
 
   assert {
+    condition     = local.app_env.REWRITE_SYSTEM_PROMPT == "Restate the message."
+    error_message = "chatbot.rewrite_system_prompt should land in the container env as REWRITE_SYSTEM_PROMPT"
+  }
+
+  assert {
     condition     = local.app_env.RERANK_ENABLED == "true"
     error_message = "chatbot.rerank_results should land in the container env as RERANK_ENABLED"
   }
@@ -411,7 +417,7 @@ run "chatbot_answer_settings_are_omitted_by_default" {
   command = plan
 
   assert {
-    condition     = !contains(keys(local.app_env), "LLM_MAX_SNIPPETS") && !contains(keys(local.app_env), "LLM_HISTORY_TURNS") && !contains(keys(local.app_env), "RERANK_ENABLED")
+    condition     = !contains(keys(local.app_env), "LLM_MAX_SNIPPETS") && !contains(keys(local.app_env), "LLM_HISTORY_TURNS") && !contains(keys(local.app_env), "REWRITE_SYSTEM_PROMPT") && !contains(keys(local.app_env), "RERANK_ENABLED")
     error_message = "Unset chatbot answer and search settings should leave the app defaults in place"
   }
 }

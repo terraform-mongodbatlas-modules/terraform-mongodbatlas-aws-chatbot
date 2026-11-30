@@ -92,6 +92,13 @@ def test_rag_system_prompt_blank_env_falls_back_to_default(monkeypatch):
     assert get_settings().rag_system_prompt == settings_module.DEFAULT_RAG_SYSTEM_PROMPT
 
 
+def test_rewrite_system_prompt_blank_falls_back_to_default():
+    assert "Never answer the question" in _settings().rewrite_system_prompt
+    assert _settings(rewrite_system_prompt="  ").rewrite_system_prompt == (
+        settings_module.DEFAULT_REWRITE_SYSTEM_PROMPT
+    )
+
+
 def test_rejects_bad_mongodb_uri():
     with pytest.raises(ValueError, match="mongodb_uri"):
         _settings(mongodb_uri=SecretStr("http://bad"))

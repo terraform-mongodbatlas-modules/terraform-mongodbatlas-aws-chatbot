@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from hybrid_search.env_file import apply_env_file
@@ -39,6 +39,22 @@ DEFAULT_RAG_SYSTEM_PROMPT = (
     "possible, and call out uncertainty explicitly."
 )
 
+# A follow-up such as "and what will it cost?" names nothing to search for, so the
+# model first restates it as a standalone question. The call has its own system
+# prompt: the RAG prompt tells the model to answer, and here it must not. Callers
+# can override it through the REWRITE_SYSTEM_PROMPT env var.
+DEFAULT_REWRITE_SYSTEM_PROMPT = (
+    "You prepare questions for a document search engine. You are given a conversation "
+    "and the user's latest message. Restate the latest message as one question that "
+    "can be understood without the conversation: replace pronouns and references such "
+    "as 'it', 'that one' or 'her' with the names, identifiers and dates they refer "
+    "to. Keep the user's own wording, and every name, number and identifier they "
+    "wrote, exactly. If the latest message can already be understood on its own, or "
+    "starts a new topic, return it word for word: add nothing from the conversation "
+    "to a message that does not need it. Never answer the question. Reply with the "
+    "question only, on one line, without quotes or commentary."
+)
+
 
 class HybridSearchSettings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
@@ -66,6 +82,7 @@ class HybridSearchSettings(BaseSettings):
     # Earlier question-and-answer turns of a chat session the model sees with each
     # new question, so a follow-up can refer back. 0 sends every question on its own.
     llm_history_turns: int = Field(default=10, ge=0)
+    rewrite_system_prompt: str = DEFAULT_REWRITE_SYSTEM_PROMPT
     # Reorder the hybrid search results with Atlas native reranking ($rerank). Off
     # by default: it needs MongoDB 9.0 or later and Native Reranking enabled in
     # the Atlas project. When true, the chat shows a "Rerank results" switch.
@@ -113,15 +130,16 @@ class HybridSearchSettings(BaseSettings):
             case _:
                 return value
 
-    @field_validator("rag_system_prompt", mode="before")
+    @field_validator("rag_system_prompt", "rewrite_system_prompt", mode="before")
     @classmethod
-    def default_for_blank_prompt(cls, value: object) -> object:
+    def default_for_blank_prompt(cls, value: object, info: ValidationInfo) -> object:
         # A deployment without chatbot.system_prompt, or one that sets an empty
         # string, sends a blank value. An empty prompt would drop the answer
-        # contract, so keep the built-in prompt in that case.
+        # contract, so keep the built-in prompt in that case. The same goes for
+        # the follow-up rewrite prompt.
         match value:
             case str() if not value.strip():
-                return DEFAULT_RAG_SYSTEM_PROMPT
+                return cls.model_fields[info.field_name].default
             case _:
                 return value
 

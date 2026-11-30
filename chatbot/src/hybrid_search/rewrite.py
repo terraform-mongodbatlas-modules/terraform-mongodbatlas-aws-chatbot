@@ -6,20 +6,6 @@ from hybrid_search import llm as llm_module
 from hybrid_search.generate import Turn, format_conversation
 from hybrid_search.settings import HybridSearchSettings
 
-# A follow-up such as "and what will it cost?" names nothing to search for, so the
-# model first restates it as a standalone question. The call has its own system
-# prompt: the RAG prompt tells the model to answer, and here it must not.
-REWRITE_SYSTEM_PROMPT = (
-    "You prepare questions for a document search engine. You are given a conversation "
-    "and the user's latest message. Restate the latest message as one question that "
-    "can be understood without the conversation: replace pronouns and references such "
-    "as 'it', 'that one' or 'her' with the names, identifiers and dates they refer "
-    "to. Keep the user's own wording, and every name, number and identifier they "
-    "wrote, exactly. If the latest message can already be understood on its own, or "
-    "starts a new topic, return it word for word: add nothing from the conversation "
-    "to a message that does not need it. Never answer the question. Reply with the "
-    "question only, on one line, without quotes or commentary."
-)
 # A longer reply is the model answering or explaining instead of rewriting.
 MAX_SEARCH_TEXT_CHARS = 400
 
@@ -32,7 +18,9 @@ async def rewrite_followup(
     The message comes back as typed when the model's reply is not usable as a search.
     """
     reply = await llm_module.run_prompt(
-        _build_prompt(query, history), settings=settings, system_prompt=REWRITE_SYSTEM_PROMPT
+        _build_prompt(query, history),
+        settings=settings,
+        system_prompt=settings.rewrite_system_prompt,
     )
     return _usable_search_text(reply) or query
 
