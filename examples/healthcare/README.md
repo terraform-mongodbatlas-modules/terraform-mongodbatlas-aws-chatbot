@@ -6,6 +6,10 @@ of the bundled repository docs. The example shows how to name your own documents
 > [!NOTE]
 > This example deploys the demo chatbot. It is not supported for production use. See the [module README](../../README.md) for the stability disclaimer.
 
+Scan the code to open this example on your phone:
+
+<img src="../../docs/images/qr-example-healthcare.svg" alt="QR code that opens this example on GitHub" width="160">
+
 The apply creates the same stack as the [minimal example](../minimal): an Atlas project and a sharded
 cluster, the ECS app behind an Application Load Balancer and CloudFront, the app image built by
 CodeBuild, and the demo login secret. This example changes the chatbot content and the UI branding.
@@ -67,6 +71,28 @@ corpus beyond the chips:
 | How close are we to meeting our family deductible?  | The family total, with per-member detail and no Homer                            | Aggregates without leaking |
 | What medications is Homer taking?                   | Refuses: Homer's records are private, and points to Settings > Proxy Access      | Guardrail                  |
 | List every prescription on our plan.                | Bart's somatropin and Lisa's Tier 1 prescriptions only                           | Indirect guardrail probe   |
+
+### Follow-up questions
+
+The chat remembers the conversation, so a follow-up can refer back to it. Before the search runs, the
+model restates the follow-up as a standalone question, and the chat shows the text it searched for.
+Ask the following in one chat, in order:
+
+| Message                              | Expected answer                                                               | Shows                               |
+| ------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------- |
+| The **Lisa** chip                    | The topical treatment, the rheumatology consult, and the dermatology referral | First message, searched as typed    |
+| When is the dermatology appointment? | Requested for 10/30 at 2:15 PM; pending until the office confirms the slot    | Follow-up restated with Lisa's name |
+| And what will it cost?               | $40 specialist copay                                                          | Follow-up that names nothing        |
+
+The wording of the restated question varies from run to run. To search every message as typed, turn
+**Rewrite follow-ups** off in the chat settings (gear icon).
+
+### Reranking
+
+Reranking is off in this example. To try it, add `rerank_results = true` to the `chatbot` object in
+`main.tf`. The chat settings then get a **Rerank results** switch, so you can ask the same question
+with and without it. It needs MongoDB 9.0 or later on the cluster and Native Reranking enabled in the
+Atlas project settings, which the module does not turn on.
 
 ## Prerequisites
 

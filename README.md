@@ -7,6 +7,10 @@ This repository holds an example pattern module that deploys a demo hybrid searc
 
 The module is built on the published MongoDB Atlas Landing Zone modules with a production-grade architecture: Atlas over PrivateLink, a private ECS Fargate service with no public IP, and CloudFront with WAF at the edge. To reuse the Landing Zone modules in your own stack, start from [atlas-examples](https://github.com/terraform-mongodbatlas-modules/atlas-examples).
 
+Scan the code to open this repository on your phone:
+
+<img src="docs/images/qr-repo.svg" alt="QR code that opens this repository on GitHub" width="160">
+
 A recorded run of the deployed chat UI:
 
 https://github.com/user-attachments/assets/1edd9a88-3693-45ed-bbc9-e8cb683d1677
@@ -102,7 +106,7 @@ The demo signs in with a single shared username and password: `demo` and the `ch
 
 The three content inputs cover the common path: `queries` sets the starter questions, `document_dirs` sets the documents the app ingests, and `assets_dir` replaces the branding. Empty values keep the bundled demo content.
 
-The named internals and the bring-your-own mechanisms are reached through `overrides`: the project (`overrides.project_id`), the VPC (`overrides.byo_vpc`), the cluster shape (`overrides.cluster`), the custom domain (`overrides.domain`), the debug IP (`overrides.allowed_ip`), the extra apps (`overrides.extra_apps`), and the edge (`overrides.networking`). The app container size is on the `chatbot` object: `chatbot.container_size`, `chatbot.task_cpu`, and `chatbot.task_memory`. See the input reference below for every field, and [docs/make-it-your-own.md](docs/make-it-your-own.md) for the workflows the examples do not cover.
+The named internals and the bring-your-own mechanisms are reached through `overrides`: the project (`overrides.project_id`), the VPC (`overrides.byo_vpc`), the cluster shape (`overrides.cluster`), the custom domain (`overrides.domain`), the debug IP (`overrides.allowed_ip`), the extra apps (`overrides.extra_apps`), and the edge (`overrides.networking`). The app container size is on the `chatbot` object: `chatbot.container_size`, `chatbot.task_cpu`, and `chatbot.task_memory`. So are the answer settings: `chatbot.system_prompt`, `chatbot.llm_max_snippets`, `chatbot.llm_history_turns`, and `chatbot.rerank_results`. See the input reference below for every field, and [docs/make-it-your-own.md](docs/make-it-your-own.md) for the workflows the examples do not cover.
 
 ## Architecture
 
@@ -552,7 +556,21 @@ Set `llm.model` to the model id. A newer Amazon model or an Anthropic Claude mod
 
 ### How does ingest and search work?
 
-The app extracts and chunks each document, upserts one document per chunk into `chunks`, and Atlas Automated Embedding embeds each chunk inside the cluster. A question runs `$rankFusion` over a text pipeline and a vector pipeline, and the LLM answers from the top-ranked chunks. A follow-up in the same chat is first restated as a standalone question, so the search has something to search for. See [docs/architecture.md](docs/architecture.md) for the flow.
+The app extracts and chunks each document, upserts one document per chunk into `chunks`, and Atlas Automated Embedding embeds each chunk inside the cluster. A question runs `$rankFusion` over a text pipeline and a vector pipeline, and the LLM answers from the top-ranked chunks. See [docs/architecture.md](docs/architecture.md) for the flow.
+
+### How do follow-up questions work?
+
+The chat keeps the questions and answers of a session and sends the most recent turns to the LLM with each new question. `chatbot.llm_history_turns` sets how many, and the default is 10.
+
+A follow-up such as "and what will it cost?" names nothing to search for, so the LLM first restates it as a standalone question and the search runs on that. The chat shows the text it searched for. The first message of a chat is searched as typed, and so is a follow-up when the rewrite fails.
+
+To search every message as typed, turn **Rewrite follow-ups** off in the chat settings. To turn history and rewriting off for the whole deployment, set `chatbot.llm_history_turns = 0`.
+
+### How do I rerank the search results?
+
+Set `chatbot.rerank_results = true`. A `$rerank` stage (Atlas native reranking) then reorders the results of `$rankFusion` before the answer, and the chat settings get a **Rerank results** switch so you can ask the same question with and without it.
+
+Reranking needs MongoDB 9.0 or later on the cluster and Native Reranking enabled in the Atlas project settings. The module does not turn that setting on. Only hybrid search is reranked: with **Keyword search** or **Vector search** switched off, the switch has no effect.
 
 ### Why does search fail with `localhost:28000`?
 
