@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from hybrid_search.env_file import apply_env_file
+
 LlmProvider = Literal["anthropic", "bedrock", "openai", "gemini", "grove"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -104,6 +106,18 @@ class HybridSearchSettings(BaseSettings):
             case _:
                 return value
 
+    @field_validator("rag_system_prompt", mode="before")
+    @classmethod
+    def default_for_blank_prompt(cls, value: object) -> object:
+        # A deployment without chatbot.system_prompt, or one that sets an empty
+        # string, sends a blank value. An empty prompt would drop the answer
+        # contract, so keep the built-in prompt in that case.
+        match value:
+            case str() if not value.strip():
+                return DEFAULT_RAG_SYSTEM_PROMPT
+            case _:
+                return value
+
     @field_validator("chunk_max_tokens")
     @classmethod
     def validate_chunk_max_tokens(cls, value: int) -> int:
@@ -138,6 +152,14 @@ def get_settings() -> HybridSearchSettings:
 
 def clear_settings_cache() -> None:
     get_settings.cache_clear()
+
+
+def settings_from_env_file(env_file: Path | None) -> HybridSearchSettings:
+    """Read the settings, loading a dotenv file first when one is given."""
+    if env_file is not None:
+        apply_env_file(env_file)
+        clear_settings_cache()
+    return get_settings()
 
 
 def apply_log_level(level: str) -> None:

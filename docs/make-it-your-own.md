@@ -4,10 +4,10 @@ This guide is experimental. It covers inputs and workflows that the examples do 
 
 ## Content
 
-- **`queries`:** the starter questions, an ordered list of `{ label, message }` objects. Each `label` is the chip shown in the UI and each `message` is the question it sends. The chips appear in list order. Empty keeps the app's bundled questions.
+- **`queries`:** the starter questions, an ordered list of `{ label, message }` objects. Each `label` is the chip shown in the UI and each `message` is the question it sends. The chips appear in list order. Empty keeps the app's bundled questions. At startup the task writes the list into the default profile document in `_chatbot_profiles`, which is what the app reads.
 - **`document_dirs`:** the documents to ingest. A bare name resolves to the bundled corpus; a path or an absolute path is used as-is.
 - **`assets_dir`:** a directory mirroring the app's `assets/` tree, copied over the rendered defaults. Replace `.chainlit/config.toml`, `chainlit.md`, and `public/` to rebrand.
-- **`chatbot.system_prompt`:** the RAG system prompt the app answers with.
+- **`chatbot.system_prompt`:** the RAG system prompt the app answers with. At startup the task writes it into the default profile document in `_chatbot_profiles`.
 
 ## The app
 
@@ -21,7 +21,7 @@ The default is Amazon Bedrock, which uses the task role and needs no key. For a 
 
 ## Run the app locally
 
-Apply with `features.debug_access_for_cluster = true`, then run `just dump-local-env` from your Terraform workspace. It writes `secrets/.env.local` from the deployed app secret and prints the docker compose command, so you can iterate on the app and `assets_dir` without a full apply.
+Apply with `features.debug_access_for_cluster = true`, then run `just dump-local-env` from your Terraform workspace. It writes `secrets/.env.local` from the deployed app secret and prints the docker compose command, so you can iterate on the app and `assets_dir` without a full apply. The file carries `chatbot.system_prompt` as `RAG_SYSTEM_PROMPT`, so the local default profile answers with the deployment's prompt. A deployment without that input leaves the key out, and the app keeps its built-in prompt.
 
 ## Reach the internals
 
@@ -52,6 +52,77 @@ queries = [
 ```
 
 The chips appear in list order. Reorder or drop entries to fit your audience.
+
+## A second corpus in one deployment
+
+One deployment can serve more than one corpus. Each corpus is a chunks collection in `MONGODB_DATABASE`, and the visitor picks one from the chat profile dropdown on the start screen. The default collection keeps the bundled corpus. Registering another collection adds a profile next to it.
+
+### The profile registry
+
+The `_chatbot_profiles` collection holds one document per selectable chunks collection, and the document's `_id` is that collection's name. A collection is selectable only when the registry holds a document for it, so the registry doubles as the allowlist. The configured default collection is always selectable, even before its document exists, and falls back to the bundled questions and `RAG_SYSTEM_PROMPT`.
+
+Because the profiles live in their own collection, a chunks collection holds only chunks. Search never returns a profile, and "Delete all" never deletes one.
+
+A profile document carries:
+
+- **`display_name`:** the label in the dropdown.
+- **`description`:** the tooltip under the label.
+- **`icon`:** an image URL the app serves, for example `/public/logo_light.svg`.
+- **`queries`:** the starter chips, an ordered list of `{ label, message }`.
+- **`system_prompt`:** the answer prompt for this corpus.
+
+The startup task writes the default collection's document from `queries` and `chatbot.system_prompt`. It sets `display_name` only when it creates the document, so a label you registered survives a restart. A profile without `system_prompt` answers with the module's `RAG_SYSTEM_PROMPT`. The default profile without `queries` shows the bundled questions, and another profile without `queries` shows only the upload and delete starters.
+
+### The corpus directory
+
+A corpus is a directory that describes itself in `corpus.yaml`:
+
+- **`collection`:** the chunks collection to create or update. It must start with a letter or digit and use only letters, digits, underscores, and hyphens.
+- **`display_name`:** the label in the dropdown.
+- **`description`, `icon`:** optional tooltip text and an image URL the app serves.
+- **`queries`, `system_prompt`, `docs`:** optional paths. When a field is omitted, the loader uses `queries.yaml`, `system_prompt.txt`, and `docs/` beside the manifest when they exist.
+
+The directory names itself, so adding another bundled corpus is: copy the directory, edit `corpus.yaml`, and run the recipe. `examples/healthcare` is one; its file names are the omitted-field defaults.
+
+### Register a collection
+
+Register the corpus directory against the deployed database. Registering from your machine needs the debug database user and the public connection string, so apply with `features.debug_access_for_cluster = true` first. Without it the deployment has no `connection_string_public`, and `dump-local-env` has no `MONGODB_URI` to write.
+
+```sh
+just dump-local-env terraform_dir=<your terraform workspace>
+just register-corpus examples/healthcare
+```
+
+`dump-local-env` reads an existing deployment's state, so registering a second corpus needs no new apply. The recipe writes the profile document in `_chatbot_profiles`, creates the collection's search indexes, and ingests `docs/` into `healthcare_ingest_state`. For a corpus without a manifest, run the CLI directly:
+
+```sh
+cd chatbot
+uv run --extra ui hybrid-search register \
+  --env-file secrets/.env.local \
+  --collection healthcare \
+  --display-name "Springfield Health" \
+  --description "Fictional member-services corpus with four family personas" \
+  --demo-queries ../examples/healthcare/queries.yaml \
+  --system-prompt ../examples/healthcare/system_prompt.txt \
+  --dir ../examples/healthcare/docs
+```
+
+The command creates the two Atlas search indexes on the collection, writes the profile document in `_chatbot_profiles`, and ingests the directory into a per-collection ingest state (`healthcare_ingest_state`). `--demo-queries`, `--system-prompt`, and `--dir` are optional. Omitting a file keeps whatever the document already held, and omitting `--dir` skips ingest. The env file is read as data, so a system prompt that holds `$` or backticks reaches the app unexpanded.
+
+The collection name must start with a letter or digit and use only letters, digits, underscores, and hyphens. The registry's own name starts with an underscore, so it can never be registered or selected.
+
+### Pick the corpus
+
+Reload the app and choose the profile on the start screen. The selector appears only when more than one collection is registered, so a single-corpus deployment looks the same as before. The server caches the listing for 30 seconds, so a registration can take a page reload or two to appear.
+
+The database user needs the module's database-wide `readWrite` grant to read `_chatbot_profiles` and every registered collection. The module always grants the whole database, so the dropdown can list and serve every profile.
+
+To rename the default profile, register the default collection with a label. The startup write only sets the label when it creates the document, so the name persists.
+
+```sh
+uv run --extra ui hybrid-search register --env-file secrets/.env.local \
+  --collection chunks --display-name "Product docs"
+```
 
 ## Landing Zone modules
 

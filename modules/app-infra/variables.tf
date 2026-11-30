@@ -277,9 +277,8 @@ variable "ecs_apps" {
     }))
     internet_egress = optional(bool, false)
     roles = list(object({
-      role_name       = optional(string, "readWrite")
-      database_name   = string
-      collection_name = optional(string)
+      role_name     = optional(string, "readWrite")
+      database_name = string
     }))
     extra_task_policies = optional(map(string), {})
   }))

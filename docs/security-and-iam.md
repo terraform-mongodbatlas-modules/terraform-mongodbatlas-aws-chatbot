@@ -23,7 +23,7 @@ The module creates runtime identities that are separate from the deployer identi
 - **ECS task role:** the app's runtime identity. It calls `bedrock-runtime` (with the Converse policy) when Bedrock is the provider, and it authenticates to Atlas as an IAM database user through `MONGODB-AWS`.
 - **ECS task execution role:** pulls the image from ECR, writes logs, and reads the app secret from Secrets Manager.
 - **CodeBuild role:** reads the app source from S3, writes logs, and pushes the built image to ECR.
-- **Atlas IAM database user:** one per app, keyed to the task role ARN, with a role scoped to the app's database and collection.
+- **Atlas IAM database user:** one per app, keyed to the task role ARN, with a role scoped to the app's database.
 
 ## Network posture
 

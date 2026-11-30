@@ -41,7 +41,7 @@ variable "features" {
     - `atlas_byok`: create a customer-managed KMS key and enable Atlas encryption at rest with it.
     - `atlas_s3_log_export`: export Atlas logs to a module-managed S3 bucket.
     - `atlas_s3_backup_export`: export Atlas backups to a module-managed S3 bucket.
-    - `debug_access_for_cluster`: add a caller IP to the project access list and create a database user that borrows the first app's role and database, but intentionally widens collection-scoped access to the database level for debugging. With no apps, it falls back to `readWrite` on `hybrid_search`.
+    - `debug_access_for_cluster`: add a caller IP to the project access list and create a database user that borrows the first app's role and database. With no apps, it falls back to `readWrite` on `hybrid_search`.
     - `verify_deployment_ready`: poll `/health` from the apply and fail on a timeout.
   EOT
   type = object({
@@ -135,7 +135,7 @@ variable "chatbot" {
     - `container_size`: `small`, `medium`, or `large`; maps to the ECS task CPU and memory.
     - `task_cpu` / `task_memory`: exact ECS units, overriding `container_size`.
     - `system_prompt`: the RAG system prompt the app answers with. Null keeps the app default, which answers only from the retrieved context, declines when the context is insufficient, and leads with short bullet points followed by a paragraph of details.
-    - `db_access`: the database and role the app authenticates as.
+    - `db_access`: the database and role the app authenticates as. The grant covers the whole database, because the chat profile dropdown lists and serves every registered profile in it.
     - `routing`: the path pattern and listener priority on the shared edge. Defaults to `/*` at priority 100.
     - `internet_egress`: allow HTTPS egress from the app security group through NAT.
     - `aws_region`: the app's AWS region. Defaults to the first entry in `regions`.
@@ -150,9 +150,8 @@ variable "chatbot" {
     task_memory     = optional(string)
     system_prompt   = optional(string)
     db_access = optional(object({
-      database_name   = optional(string, "hybrid_search")
-      role_name       = optional(string, "readWrite")
-      collection_name = optional(string)
+      database_name = optional(string, "hybrid_search")
+      role_name     = optional(string, "readWrite")
     }), {})
     routing = optional(object({
       path_pattern      = optional(list(string), ["/*"])
@@ -279,9 +278,8 @@ variable "overrides" {
       task_cpu        = optional(string)
       task_memory     = optional(string)
       db_access = optional(object({
-        database_name   = optional(string, "hybrid_search")
-        role_name       = optional(string, "readWrite")
-        collection_name = optional(string)
+        database_name = optional(string, "hybrid_search")
+        role_name     = optional(string, "readWrite")
       }), {})
       # No default: an omitted or null routing is a private worker with no
       # listener rule. A `/*` default would collide with the chatbot's rule.
