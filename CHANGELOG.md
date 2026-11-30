@@ -1,15 +1,28 @@
 ## (Unreleased)
 
+BREAKING CHANGES:
+
+* module: Removes `chatbot.db_access.collection_name` and the extra-apps collection grant, because the database user now always has its role on the whole database so the chat profile dropdown can read every registered collection ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+
 NOTES:
 
 * module: Deployments created before this fix replace `prepare_build_dirs` and `render_assets` once, because the artifacts root is now a replacement trigger ([#54](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/54))
+* module: Renames the CloudFront VPC origin to include its load balancer region, so an existing deployment must replace that origin once with `terraform apply -replace`; CloudFront rejects a rename while a distribution uses the origin ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Stores ingest state per chunks collection (`chunks_ingest_state`) so two profiles do not skip each other's files; the first start after upgrade re-ingests every document and the old `ingest_state` collection can be dropped ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 
 ENHANCEMENTS:
 
 * module: Adds `overrides.build_artifacts_dir` to place the generated `.build` and `.render` trees, so two module calls in one working directory keep separate artifacts ([#54](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/54))
+* module: Adds a `_chatbot_profiles` registry with one document per chat profile, storing that corpus's label, demo questions, and system prompt, plus `hybrid-search register` to register a collection ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Adds a `corpus.yaml` manifest and `hybrid-search register-corpus` (plus `just register-corpus`) so a corpus directory registers as a chat profile in one command, and lets `just dump-local-env` and the local compose carry `chatbot.system_prompt` to the app ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Lets a visitor pick a registered chunks collection from a chat profile dropdown, with the default profile keeping the bundled corpus behavior ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Retries index creation on startup, drops and recreates `FAILED` indexes, records the startup error on the default profile document, and adds `hybrid-search index-create --recreate` ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 
 BUG FIXES:
 
+* module: Rebuilds the app image when the ECR repository changes, so deploying into another AWS region pushes the image instead of leaving the ECS service unable to pull it ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Replaces the CloudFront VPC origin when its load balancer changes, instead of failing on an origin that a distribution still references ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* module: Reports an index the app has not created as `MISSING` instead of `PENDING`, so a failed startup no longer looks like a build that never finishes ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 * module: Writes build artifacts under the caller's root so `terraform init` no longer deletes the render and archive inputs ([#54](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/54))
 
 ## 0.2.0 (October 29, 2026)
