@@ -13,3 +13,7 @@ module: Adds optional reranking of the hybrid search results with `$rerank` thro
 ```release-note:enhancement
 module: Adds `chatbot.llm_max_snippets` to set how many of the retrieved chunks the model reads for each answer
 ```
+
+```release-note:bug
+module: Lists only the sources the answer was written from below each answer, not every retrieved file
+```

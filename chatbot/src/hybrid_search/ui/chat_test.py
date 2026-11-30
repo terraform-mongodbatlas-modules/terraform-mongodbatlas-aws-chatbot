@@ -472,7 +472,7 @@ async def test_handle_query_remembers_turns_for_the_next_question(monkeypatch):
 
     async def fake_run_query_with_steps(query, **kwargs):
         seen.append(list(kwargs["history"]))
-        return type("Result", (), {"answer": f"answer to {query}", "source_files": []})()
+        return type("Result", (), {"answer": f"answer to {query}", "references": []})()
 
     _patch_query_path(monkeypatch, fake_run_query_with_steps)
 
@@ -496,13 +496,40 @@ async def test_handle_query_does_not_remember_a_reply_without_an_answer(monkeypa
 
     async def fake_run_query_with_steps(query, **kwargs):
         # Retrieval-only mode: the hits are shown, no answer is written.
-        return type("Result", (), {"answer": None, "source_files": ["a.md"]})()
+        return type("Result", (), {"answer": None, "references": [{"file_path": "a.md"}]})()
 
     _patch_query_path(monkeypatch, fake_run_query_with_steps)
 
     await chat_module._handle_query("first")
 
     assert session.get(chat_module.HISTORY_KEY) is None
+
+
+@pytest.mark.asyncio
+async def test_handle_query_lists_only_the_sources_the_answer_was_written_from(monkeypatch):
+    session = _patch_session(monkeypatch)
+    session.set("settings", _query_settings(llm_max_snippets=2))
+    session.set("collection", object())
+    sent: list[str] = []
+
+    async def fake_run_query_with_steps(query, **kwargs):
+        references = [{"file_path": f"{name}.md"} for name in ("a", "b", "c")]
+        return type("Result", (), {"answer": "the answer", "references": references})()
+
+    _patch_query_path(monkeypatch, fake_run_query_with_steps)
+
+    class _RecordingMessage:
+        def __init__(self, content: str = "") -> None:
+            sent.append(content)
+
+        async def send(self) -> None:
+            return None
+
+    monkeypatch.setattr(chat_module.cl, "Message", _RecordingMessage)
+
+    await chat_module._handle_query("first")
+
+    assert sent == ["the answer\n\n### Sources\n- a.md\n- b.md"]
 
 
 @pytest.mark.parametrize("rerank_enabled", [True, False])

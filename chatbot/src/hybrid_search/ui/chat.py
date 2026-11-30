@@ -12,7 +12,7 @@ from pymongo.errors import PyMongoError
 
 from hybrid_search import extract as extract_module
 from hybrid_search.chatbot_profiles import DemoQuery, load_startup_status
-from hybrid_search.generate import Turn, recent_turns
+from hybrid_search.generate import Turn, recent_turns, unique_source_files
 from hybrid_search.indexes import index_states
 from hybrid_search.ingest import (
     delete_all_chunks,
@@ -312,8 +312,11 @@ async def _handle_query(query: str):
         return
     turn = Turn(question=query, answer=result.answer)
     cl.user_session.set(HISTORY_KEY, recent_turns([*history, turn], settings.llm_history_turns))
-    if result.source_files:
-        sources = "\n".join(f"- {name}" for name in result.source_files)
+    # The answer was written from the first llm_max_snippets hits, so those are its
+    # sources. The retrieval step above it lists every hit.
+    source_files = unique_source_files(result.references[: settings.llm_max_snippets])
+    if source_files:
+        sources = "\n".join(f"- {name}" for name in source_files)
         footer = f"### Sources\n{sources}"
     else:
         footer = "### Sources\nNo sources retrieved"
