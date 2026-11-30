@@ -32,6 +32,26 @@ FUZZY_MAX_EDITS = 2
 FUZZY_PREFIX_LENGTH = 3
 VECTOR_PATH = "content"
 TEXT_PATH = "content"
+RERANK_MODEL = "rerank-2.5"
+
+
+def _rerank_stages(query_text: str, *, num_docs: int) -> list[dict[str, Any]]:
+    # $rerank reads the question against each candidate's text and returns the
+    # candidates best first, so the search before it only decides which documents
+    # it gets to see. It accepts at most 1000 documents.
+    # https://www.mongodb.com/docs/vector-search/query/aggregation-stages/rerank/
+    return [
+        # $rerank fails on a document without the path field.
+        {"$match": {TEXT_PATH: {"$type": "string"}}},
+        {
+            "$rerank": {
+                "model": RERANK_MODEL,
+                "query": {"text": query_text},
+                "path": TEXT_PATH,
+                "numDocsToRerank": num_docs,
+            }
+        },
+    ]
 
 
 def _text_search_stages(
@@ -106,6 +126,7 @@ def build_rank_fusion_pipeline(
     query_text: str,
     *,
     settings: HybridSearchSettings,
+    rerank: bool = False,
 ) -> list[dict[str, Any]]:
     top_k = settings.top_k
     inner_limit = top_k * 2
@@ -145,6 +166,9 @@ def build_rank_fusion_pipeline(
                 "scoreDetails": True,
             }
         },
+        # $rerank cannot run inside a fusion input pipeline, so it follows the fusion
+        # and reorders everything the two halves returned. The score is then its own.
+        *(_rerank_stages(query_text, num_docs=inner_limit * 2) if rerank else []),
         {"$addFields": {"hybrid_score": {"$meta": "score"}}},
         {"$limit": top_k},
         {"$project": {"vector": 0}},
@@ -212,8 +236,9 @@ async def _rank_fusion_search(
     *,
     collection: AsyncIOMotorCollection,
     settings: HybridSearchSettings,
+    rerank: bool = False,
 ) -> SearchResult:
-    pipeline = build_rank_fusion_pipeline(query_text, settings=settings)
+    pipeline = build_rank_fusion_pipeline(query_text, settings=settings, rerank=rerank)
     return await _pipeline_search(
         pipeline,
         collection=collection,
@@ -236,7 +261,9 @@ async def search_with_modes(
     if modes.vector and not modes.keyword:
         return await _vector_search(query_text, collection=collection, settings=settings)
 
-    return await _rank_fusion_search(query_text, collection=collection, settings=settings)
+    return await _rank_fusion_search(
+        query_text, collection=collection, settings=settings, rerank=modes.rerank
+    )
 
 
 async def search(

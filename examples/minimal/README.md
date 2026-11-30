@@ -5,6 +5,10 @@ Deploy the hybrid search chatbot on AWS with MongoDB Atlas in one `terraform app
 > [!NOTE]
 > This example deploys the demo chatbot. It is not supported for production use. See the [module README](../../README.md) for the stability disclaimer.
 
+Scan the code to open this example on your phone:
+
+<img src="../../docs/images/qr-example-minimal.svg" alt="QR code that opens this example on GitHub" width="160">
+
 The apply creates the following:
 
 - An Atlas project and a sharded cluster, with the connection string wired to the app.
