@@ -56,8 +56,6 @@ register-corpus dir env_file="secrets/.env.local":
       exit 1
     fi
     corpus_dir="$(cd "{{ dir }}" && pwd)"
-    set -a
-    . "${env_path}"
-    set +a
     cd "{{ justfile_directory() }}"
-    uv run --extra ui hybrid-search register-corpus --corpus "${corpus_dir}"
+    uv run --extra ui hybrid-search register-corpus \
+      --corpus "${corpus_dir}" --env-file "${env_path}"

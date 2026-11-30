@@ -54,7 +54,6 @@ from hybrid_search.ui.mode_router import (
     set_ui_mode,
 )
 from hybrid_search.ui.profiles import (
-    COLLECTION_SCOPED_GRANT_MESSAGE,
     CollectionProfile,
     load_profile_listing,
     rejected_profile_message,
@@ -162,8 +161,6 @@ async def on_chat_start():
         cl.user_session.set("collection", collection)
         cl.user_session.set("profile", resolution.profile)
         cl.user_session.set("state_collection", ingest_state_collection(client, session_settings))
-        if listing.auth_limited:
-            await cl.Message(content=COLLECTION_SCOPED_GRANT_MESSAGE).send()
         if resolution.rejected_name:
             await cl.Message(content=rejected_profile_message(resolution)).send()
         # Index creation lives in the app startup task; creating here too would

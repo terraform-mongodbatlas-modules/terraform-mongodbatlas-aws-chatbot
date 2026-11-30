@@ -231,7 +231,7 @@ run "an_app_with_no_routing_is_a_worker" {
   }
 }
 
-run "db_access_documents_the_granted_namespaces" {
+run "db_access_documents_the_granted_namespace" {
   command = plan
 
   variables {
@@ -239,9 +239,8 @@ run "db_access_documents_the_granted_namespaces" {
       extra_apps = {
         api = {
           db_access = {
-            database_name   = "shop"
-            role_name       = "read"
-            collection_name = "orders"
+            database_name = "shop"
+            role_name     = "read"
           }
         }
       }
@@ -251,9 +250,9 @@ run "db_access_documents_the_granted_namespaces" {
   assert {
     condition = alltrue([
       output.extra_apps["api"].db_access.role_name == "read",
-      output.extra_apps["api"].db_access.namespaces == tolist(["shop.orders"]),
+      output.extra_apps["api"].db_access.namespaces == tolist(["shop.*"]),
     ])
-    error_message = "An extra app's db_access output should name its role and the granted database.collection namespaces"
+    error_message = "An extra app's db_access output should name its role and the granted database namespace"
   }
 }
 

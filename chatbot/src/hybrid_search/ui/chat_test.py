@@ -290,16 +290,6 @@ async def test_on_chat_start_falls_back_and_names_the_rejected_profile(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_on_chat_start_explains_a_collection_scoped_grant(monkeypatch):
-    listing = ProfileListing(profiles=[DEFAULT_PROFILE], auth_limited=True)
-    _session, sent = _patch_startup(monkeypatch, listing=listing)
-
-    await chat_module.on_chat_start()
-
-    assert any("db_access.collection_name" in content for content in sent)
-
-
-@pytest.mark.asyncio
 async def test_set_chat_profiles_maps_the_listing_to_chainlit_profiles(monkeypatch):
     _session, _sent = _patch_startup(monkeypatch, listing=LISTING)
 

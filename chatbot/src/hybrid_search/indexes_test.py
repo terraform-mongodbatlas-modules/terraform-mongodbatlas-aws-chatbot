@@ -89,6 +89,10 @@ def _index(name: str, status: str) -> dict[str, str]:
     return {"name": name, "status": status}
 
 
+async def _no_sleep(_delay: float) -> None:
+    return None
+
+
 @pytest.mark.asyncio
 async def test_create_indexes_when_missing(settings):
     collection = _FakeCollection([[]])
@@ -340,12 +344,48 @@ async def test_wait_failed_error_includes_the_atlas_detail(settings):
 
 @pytest.mark.asyncio
 async def test_create_recreates_a_failed_index_when_requested(settings):
-    collection = _FakeCollection([[_index("autoembed_idx", "FAILED"), _index("text_idx", "READY")]])
+    collection = _FakeCollection(
+        [
+            [_index("autoembed_idx", "FAILED"), _index("text_idx", "READY")],
+            # Atlas keeps the name until the asynchronous delete finishes.
+            [_index("autoembed_idx", "DELETING"), _index("text_idx", "READY")],
+            [_index("text_idx", "READY")],
+        ]
+    )
 
-    await create_chunks_indexes_if_missing(collection, settings, recreate_failed=True)
+    await create_chunks_indexes_if_missing(
+        collection, settings, recreate_failed=True, sleep=_no_sleep
+    )
 
     assert collection.dropped == ["autoembed_idx"]
     assert collection.created == ["autoembed_idx"]
+
+
+@pytest.mark.asyncio
+async def test_create_waits_for_a_deleting_index_before_creating_it(settings):
+    collection = _FakeCollection(
+        [
+            [_index("autoembed_idx", "DELETING"), _index("text_idx", "READY")],
+            [_index("text_idx", "READY")],
+        ]
+    )
+
+    await create_chunks_indexes_if_missing(collection, settings, sleep=_no_sleep)
+
+    assert collection.dropped == []
+    assert collection.created == ["autoembed_idx"]
+
+
+@pytest.mark.asyncio
+async def test_create_raises_when_a_deleting_index_never_disappears(settings):
+    collection = _FakeCollection(
+        [[_index("autoembed_idx", "DELETING"), _index("text_idx", "READY")]]
+    )
+
+    with pytest.raises(TimeoutError, match="still present"):
+        await create_chunks_indexes_if_missing(collection, settings, delete_timeout_s=0)
+
+    assert collection.created == []
 
 
 @pytest.mark.asyncio

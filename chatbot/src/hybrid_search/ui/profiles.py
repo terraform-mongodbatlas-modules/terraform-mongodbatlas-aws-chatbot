@@ -19,7 +19,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
-from pymongo.errors import OperationFailure
 
 from hybrid_search import chatbot_profiles
 from hybrid_search.chatbot_profiles import ChatbotProfile, DemoQuery
@@ -30,13 +29,6 @@ PROFILE_CACHE_TTL_S = 30.0
 # The name travels as a query parameter and as a collection name, so keep it to
 # characters that need no escaping and stay out of `system.` and `db.coll`.
 COLLECTION_NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$")
-_UNAUTHORIZED_CODE = 13
-
-COLLECTION_SCOPED_GRANT_MESSAGE = (
-    "This deployment's database user can read only one collection, so the other "
-    "chat profiles are hidden. Remove `db_access.collection_name` from the module "
-    "inputs to serve every profile in the database."
-)
 
 
 @dataclass(frozen=True)
@@ -53,7 +45,6 @@ class CollectionProfile:
 @dataclass(frozen=True)
 class ProfileListing:
     profiles: list[CollectionProfile]
-    auth_limited: bool = False
 
     @property
     def default(self) -> CollectionProfile:
@@ -74,19 +65,7 @@ async def list_profiles(
     *,
     default_collection: str,
 ) -> ProfileListing:
-    try:
-        registry = await chatbot_profiles.load_registry(
-            database[chatbot_profiles.PROFILES_COLLECTION]
-        )
-    except OperationFailure as exc:
-        if exc.code != _UNAUTHORIZED_CODE:
-            raise
-        # A collection-scoped grant cannot read the registry, so only the default
-        # stays selectable, under its collection name.
-        return ProfileListing(
-            profiles=[_profile(default_collection, None, default=True)],
-            auth_limited=True,
-        )
+    registry = await chatbot_profiles.load_registry(database[chatbot_profiles.PROFILES_COLLECTION])
     default = _profile(default_collection, registry.get(default_collection), default=True)
     registered = [
         _profile(name, config)

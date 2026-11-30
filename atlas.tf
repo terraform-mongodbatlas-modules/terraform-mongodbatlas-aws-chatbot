@@ -44,10 +44,8 @@ resource "mongodbatlas_database_user" "public_debug" {
   password           = random_password.public_debug[0].result
   auth_database_name = "admin"
 
-  # Intentionally widen a collection-scoped app grant to the database level for
-  # the public debug user. The debug path is for temporary manual inspection
-  # from the caller IP, so a broader database role is easier to use in mongosh
-  # and local tools during investigation.
+  # The debug path is for temporary manual inspection from the caller IP, so
+  # the user borrows the first app's role and database for mongosh and local tools.
   roles {
     role_name     = local.debug_db_access.role_name
     database_name = local.debug_db_access.database_name
@@ -146,9 +144,8 @@ resource "mongodbatlas_database_user" "ecs" {
     for_each = each.value.roles
 
     content {
-      role_name       = roles.value.role_name
-      database_name   = roles.value.database_name
-      collection_name = roles.value.collection_name
+      role_name     = roles.value.role_name
+      database_name = roles.value.database_name
     }
   }
 

@@ -5,7 +5,7 @@ from pathlib import Path
 import typer
 
 from hybrid_search.cli.register_logic import RegisterInput, register
-from hybrid_search.settings import apply_log_level, get_settings
+from hybrid_search.settings import apply_log_level, settings_from_env_file
 
 
 def cmd_register(
@@ -49,8 +49,16 @@ def cmd_register(
         "--force",
         help="Re-ingest even when the content hash is unchanged.",
     ),
+    env_file: Path | None = typer.Option(
+        None,
+        "--env-file",
+        help="Dotenv file to load before reading settings, for example secrets/.env.local.",
+        exists=True,
+        dir_okay=False,
+        readable=True,
+    ),
 ):
-    settings = get_settings()
+    settings = settings_from_env_file(env_file)
     apply_log_level(settings.log_level)
     result = register(
         RegisterInput(

@@ -99,6 +99,15 @@ def test_register_rejects_an_invalid_collection_name(monkeypatch):
     assert result.exit_code == 1
 
 
+@pytest.mark.parametrize("name", ["chunks_ingest_state", "healthcare_ingest_state"])
+def test_register_rejects_a_reserved_ingest_state_name(monkeypatch, name: str):
+    monkeypatch.setattr(register_module, "get_client", lambda _settings: pytest.fail("opened"))
+
+    result = register(_input(collection=name))
+
+    assert result.exit_code == 1
+
+
 def test_register_creates_indexes_and_writes_the_document(monkeypatch, tmp_path):
     calls = _patch(monkeypatch)
     queries = tmp_path / "queries.yaml"

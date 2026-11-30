@@ -44,7 +44,8 @@ def problem_message(
     elif missing_names(states):
         detail = (
             "Search indexes are missing. They may still be starting; if this persists, "
-            "redeploy or run `hybrid-search index-create --recreate` to rebuild them."
+            f"run `CHUNKS_COLLECTION={collection} hybrid-search index-create --recreate` "
+            "to rebuild them."
         )
     elif not_ready_names(states):
         detail = (

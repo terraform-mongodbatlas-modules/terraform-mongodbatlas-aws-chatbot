@@ -20,6 +20,7 @@ _BOOTSTRAP_ID = "__hybrid_search_bootstrap"
 _PENDING = "PENDING"
 _MISSING = "MISSING"
 _FAILED = "FAILED"
+_DELETING = "DELETING"
 logger = logging.getLogger(__name__)
 
 Sleep = Callable[[float], Awaitable[None]]
@@ -116,6 +117,9 @@ async def create_chunks_indexes_if_missing(
     settings: HybridSearchSettings,
     *,
     recreate_failed: bool = False,
+    delete_timeout_s: float = 60.0,
+    delete_interval_s: float = 1.0,
+    sleep: Sleep = asyncio.sleep,
 ) -> None:
     existing = {
         index.get("name"): index
@@ -142,14 +146,59 @@ async def create_chunks_indexes_if_missing(
     ]
     for name, model in definitions:
         index = existing.get(name)
+        status = index.get("status") if index else None
+        # Atlas deletes asynchronously and rejects the name until the deletion
+        # finishes, so a previous drop has to be waited out. Skipping the name
+        # while it is DELETING would leave the index missing after the wait for
+        # READY, and creating it again would fail on the still-deleting name.
+        if status == _DELETING:
+            logger.info(f"waiting for {collection.name}.{name} to finish deleting")
+            await _wait_for_index_absent(
+                collection,
+                name,
+                timeout_s=delete_timeout_s,
+                interval_s=delete_interval_s,
+                sleep=sleep,
+            )
+            index = None
         # Atlas keeps a failed build under the same name, so skipping every
         # existing name would leave it broken on each restart.
-        if index is not None and recreate_failed and index.get("status") == _FAILED:
+        elif index is not None and recreate_failed and status == _FAILED:
             logger.warning(f"dropping FAILED index {collection.name}.{name} before recreating it")
             await collection.drop_search_index(name)
+            await _wait_for_index_absent(
+                collection,
+                name,
+                timeout_s=delete_timeout_s,
+                interval_s=delete_interval_s,
+                sleep=sleep,
+            )
             index = None
         if index is None:
             await _create_search_index(collection, model)
+
+
+async def _wait_for_index_absent(
+    collection: AsyncIOMotorCollection,
+    name: str,
+    *,
+    timeout_s: float,
+    interval_s: float,
+    sleep: Sleep,
+) -> None:
+    """Poll until ``name`` is gone, because Atlas Search deletion is asynchronous."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        present = {index.get("name") for index in await _list_search_indexes(collection)}
+        if name not in present:
+            return
+        if time.monotonic() >= deadline:
+            msg = (
+                f"{collection.name}.{name} is still present after {timeout_s:.0f}s; "
+                "Atlas Search has not finished deleting it"
+            )
+            raise TimeoutError(msg)
+        await sleep(interval_s)
 
 
 async def _create_with_retry(

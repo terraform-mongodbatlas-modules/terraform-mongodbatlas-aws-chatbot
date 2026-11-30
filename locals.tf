@@ -103,9 +103,8 @@ locals {
       runtime_secret_name = "${local.app_names[k]}-app"
 
       db_access = {
-        database_name   = coalesce(try(cfg.db_access.database_name, null), "hybrid_search")
-        role_name       = coalesce(try(cfg.db_access.role_name, null), "readWrite")
-        collection_name = try(cfg.db_access.collection_name, null)
+        database_name = coalesce(try(cfg.db_access.database_name, null), "hybrid_search")
+        role_name     = coalesce(try(cfg.db_access.role_name, null), "readWrite")
       }
 
       # The chatbot's type defaults `routing` to the demo; an extra app with no
@@ -209,9 +208,8 @@ locals {
       # derive egress from the flag instead of asking twice.
       internet_egress = app.internet_egress || var.features.internet_egress || !var.features.vpc_endpoints
       roles = [{
-        role_name       = app.db_access.role_name
-        database_name   = app.db_access.database_name
-        collection_name = app.db_access.collection_name
+        role_name     = app.db_access.role_name
+        database_name = app.db_access.database_name
       }]
       routing = app.routing == null ? null : {
         edge              = "main"
@@ -393,19 +391,16 @@ locals {
     }
   )
 
-  # The debug database user borrows the first app's role_name and
-  # database_name. atlas.tf intentionally drops collection_name so the public
-  # debug user gets database-level access for temporary investigation. The
-  # chatbot is the default source; with it disabled, the first extra app is
+  # The debug database user borrows the first app's role_name and database_name.
+  # The chatbot is the default source; with it disabled, the first extra app is
   # used. With no apps at all, fall back to the module's default grant so the
   # caller can still connect to the cluster.
   debug_db_access = (
     local.chatbot_app != null ? local.chatbot_app.db_access :
     length(local.apps) > 0 ? values(local.apps)[0].db_access :
     {
-      database_name   = "hybrid_search"
-      role_name       = "readWrite"
-      collection_name = null
+      database_name = "hybrid_search"
+      role_name     = "readWrite"
     }
   )
 
@@ -425,15 +420,10 @@ locals {
       ecs_service_name = module.ecs_service[k].ecs_service_name
       log_group_name   = module.ecs_service[k].ecs_log_group_name
       target_group_arn = module.ecs_service[k].target_group_arn
-      # The Atlas database user grant, as a role plus the namespaces it reaches.
-      # A null collection_name is a database-wide grant, documented as `db.*`.
+      # The Atlas database user grant, as a role plus the database it reaches.
       db_access = {
-        role_name = app.db_access.role_name
-        namespaces = tolist([
-          app.db_access.collection_name == null
-          ? "${app.db_access.database_name}.*"
-          : "${app.db_access.database_name}.${app.db_access.collection_name}"
-        ])
+        role_name  = app.db_access.role_name
+        namespaces = tolist(["${app.db_access.database_name}.*"])
       }
       image_build = contains(keys(terraform_data.build), k) ? {
         image_tag = local.app_image[k].image_tag

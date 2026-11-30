@@ -192,3 +192,20 @@ async def test_startup_status_write_failure_does_not_fail_startup(monkeypatch):
 
     assert calls == {"indexes": 1, "ingest": 1}
     assert client.closed is True
+
+
+@pytest.mark.asyncio
+async def test_startup_records_a_registry_write_error(monkeypatch):
+    client = _FakeClient()
+    calls, _upserts, statuses = _patch_startup(monkeypatch, client)
+
+    async def broken(registry, *, name: str, set_fields, insert_fields=None):
+        raise OperationFailure("command failed", 18)
+
+    monkeypatch.setattr(startup_module.chatbot_profiles, "upsert_profile", broken)
+
+    await startup_module.run_startup_task(_settings())
+
+    assert calls == {"indexes": 0, "ingest": 0}
+    status = statuses[0]["status"]
+    assert (status.outcome, status.phase) == ("failed", "startup")

@@ -86,7 +86,7 @@ The directory names itself, so adding another bundled corpus is: copy the direct
 
 ### Register a collection
 
-Register the corpus directory against the deployed database. The local UI section writes `secrets/.env.local`, and that file carries `MONGODB_URI`.
+Register the corpus directory against the deployed database. Registering from your machine needs the debug database user and the public connection string, so apply with `features.debug_access_for_cluster = true` first. Without it the deployment has no `connection_string_public`, and `dump-local-env` has no `MONGODB_URI` to write.
 
 ```sh
 just dump-local-env terraform_dir=<your terraform workspace>
@@ -97,8 +97,8 @@ just register-corpus examples/healthcare
 
 ```sh
 cd chatbot
-set -a; . secrets/.env.local; set +a
 uv run --extra ui hybrid-search register \
+  --env-file secrets/.env.local \
   --collection healthcare \
   --display-name "Springfield Health" \
   --description "Fictional member-services corpus with four family personas" \
@@ -107,7 +107,7 @@ uv run --extra ui hybrid-search register \
   --dir ../examples/healthcare/docs
 ```
 
-The command creates the two Atlas search indexes on the collection, writes the profile document in `_chatbot_profiles`, and ingests the directory into a per-collection ingest state (`healthcare_ingest_state`). `--demo-queries`, `--system-prompt`, and `--dir` are optional. Omitting a file keeps whatever the document already held, and omitting `--dir` skips ingest.
+The command creates the two Atlas search indexes on the collection, writes the profile document in `_chatbot_profiles`, and ingests the directory into a per-collection ingest state (`healthcare_ingest_state`). `--demo-queries`, `--system-prompt`, and `--dir` are optional. Omitting a file keeps whatever the document already held, and omitting `--dir` skips ingest. The env file is read as data, so a system prompt that holds `$` or backticks reaches the app unexpanded.
 
 The collection name must start with a letter or digit and use only letters, digits, underscores, and hyphens. The registry's own name starts with an underscore, so it can never be registered or selected.
 
@@ -115,12 +115,13 @@ The collection name must start with a letter or digit and use only letters, digi
 
 Reload the app and choose the profile on the start screen. The selector appears only when more than one collection is registered, so a single-corpus deployment looks the same as before. The server caches the listing for 30 seconds, so a registration can take a page reload or two to appear.
 
-The database user needs the module's default database-wide `readWrite` grant to read `_chatbot_profiles` and every registered collection. Setting `db_access.collection_name` narrows the user to one collection, so the app cannot read the registry and shows only the default profile.
+The database user needs the module's database-wide `readWrite` grant to read `_chatbot_profiles` and every registered collection. The module always grants the whole database, so the dropdown can list and serve every profile.
 
 To rename the default profile, register the default collection with a label. The startup write only sets the label when it creates the document, so the name persists.
 
 ```sh
-uv run --extra ui hybrid-search register --collection chunks --display-name "Product docs"
+uv run --extra ui hybrid-search register --env-file secrets/.env.local \
+  --collection chunks --display-name "Product docs"
 ```
 
 ## Landing Zone modules

@@ -18,7 +18,7 @@ def _settings() -> HybridSearchSettings:
 
 def _capture(monkeypatch) -> list:
     calls: list = []
-    monkeypatch.setattr(cmd_module, "get_settings", _settings)
+    monkeypatch.setattr(cmd_module, "settings_from_env_file", lambda _env_file=None: _settings())
     monkeypatch.setattr(cmd_module, "apply_log_level", lambda _level: None)
     monkeypatch.setattr(
         cmd_module,
@@ -40,6 +40,7 @@ def test_cmd_register_passes_every_option(monkeypatch):
         system_prompt=Path("/prompt.txt"),
         dirs=[Path("/docs")],
         force=True,
+        env_file=None,
     )
 
     input = calls[0]
@@ -54,7 +55,7 @@ def test_cmd_register_passes_every_option(monkeypatch):
 
 
 def test_cmd_register_exits_nonzero(monkeypatch):
-    monkeypatch.setattr(cmd_module, "get_settings", _settings)
+    monkeypatch.setattr(cmd_module, "settings_from_env_file", lambda _env_file=None: _settings())
     monkeypatch.setattr(cmd_module, "apply_log_level", lambda _level: None)
     monkeypatch.setattr(cmd_module, "register", lambda _input: RegisterResult(exit_code=1))
 
@@ -68,6 +69,33 @@ def test_cmd_register_exits_nonzero(monkeypatch):
             system_prompt=None,
             dirs=[],
             force=False,
+            env_file=None,
         )
 
     assert excinfo.value.exit_code == 1
+
+
+def test_cmd_register_loads_the_env_file(monkeypatch, tmp_path):
+    _capture(monkeypatch)
+    seen: list[Path | None] = []
+    monkeypatch.setattr(
+        cmd_module,
+        "settings_from_env_file",
+        lambda env_file: seen.append(env_file) or _settings(),
+    )
+    env_file = tmp_path / ".env.local"
+    env_file.write_text('MONGODB_URI="mongodb://example"\n')
+
+    cmd_register(
+        collection="healthcare",
+        display_name="Healthcare",
+        description=None,
+        icon=None,
+        demo_queries=None,
+        system_prompt=None,
+        dirs=[],
+        force=False,
+        env_file=env_file,
+    )
+
+    assert seen == [env_file]

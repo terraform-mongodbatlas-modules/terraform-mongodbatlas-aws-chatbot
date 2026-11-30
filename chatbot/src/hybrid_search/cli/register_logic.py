@@ -10,6 +10,7 @@ from hybrid_search import chatbot_profiles
 from hybrid_search.cli.ingest_logic import INGEST_ERRORS, ingest_dirs
 from hybrid_search.indexes import create_and_wait_chunks_indexes
 from hybrid_search.mongo import (
+    INGEST_STATE_SUFFIX,
     chunks_collection,
     get_client,
     ingest_state_collection,
@@ -52,6 +53,14 @@ async def _register_async(input: RegisterInput) -> RegisterResult:
         logger.error(
             f"invalid collection name {input.collection!r}: use letters, digits, "
             "underscores, and hyphens, starting with a letter or digit"
+        )
+        return RegisterResult(exit_code=1)
+    if input.collection.endswith(INGEST_STATE_SUFFIX):
+        # Another profile's ingest state uses this name, so registering it would
+        # write chunks into that collection and corrupt the other corpus.
+        logger.error(
+            f"invalid collection name {input.collection!r}: the "
+            f"{INGEST_STATE_SUFFIX!r} suffix is reserved for the per-collection ingest state"
         )
         return RegisterResult(exit_code=1)
     # Read the input files before the index build, so a typo fails in seconds

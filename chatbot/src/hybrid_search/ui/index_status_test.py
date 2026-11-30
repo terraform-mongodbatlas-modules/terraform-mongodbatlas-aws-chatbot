@@ -72,7 +72,15 @@ def test_problem_message_missing_shows_the_recreate_command(query: bool):
 
     assert message is not None
     assert "may still be starting" in message
-    assert "hybrid-search index-create --recreate" in message
+    assert "CHUNKS_COLLECTION=chunks hybrid-search index-create --recreate" in message
+
+
+def test_problem_message_missing_scopes_the_command_to_the_selected_collection():
+    message = problem_message(_states("MISSING", "READY"), query=True, collection="health")
+
+    assert message is not None
+    assert "CHUNKS_COLLECTION=health hybrid-search index-create --recreate" in message
+    assert "CHUNKS_COLLECTION=chunks" not in message
 
 
 def test_problem_message_appends_the_recorded_startup_error():

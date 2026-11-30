@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from hybrid_search.env_file import apply_env_file
+
 LlmProvider = Literal["anthropic", "bedrock", "openai", "gemini", "grove"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -150,6 +152,14 @@ def get_settings() -> HybridSearchSettings:
 
 def clear_settings_cache() -> None:
     get_settings.cache_clear()
+
+
+def settings_from_env_file(env_file: Path | None) -> HybridSearchSettings:
+    """Read the settings, loading a dotenv file first when one is given."""
+    if env_file is not None:
+        apply_env_file(env_file)
+        clear_settings_cache()
+    return get_settings()
 
 
 def apply_log_level(level: str) -> None:

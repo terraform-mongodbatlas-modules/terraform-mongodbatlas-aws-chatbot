@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import pytest
 from pydantic import SecretStr
-from pymongo.errors import OperationFailure
 
 import hybrid_search.ui.profiles as profiles_module
 from hybrid_search.chatbot_profiles import PROFILES_COLLECTION, DemoQuery
 from hybrid_search.settings import HybridSearchSettings
 from hybrid_search.ui.profiles import (
-    COLLECTION_SCOPED_GRANT_MESSAGE,
     CollectionProfile,
     ProfileListing,
     clear_profile_cache,
@@ -27,8 +25,6 @@ class _FakeCursor:
 
     async def to_list(self, length: object) -> list[dict]:
         self._registry.find_calls += 1
-        if self._registry.unauthorized:
-            raise OperationFailure("not authorized on _chatbot_profiles", code=13)
         return [
             {"_id": name, **doc} for name, doc in self._registry.docs.items() if doc is not None
         ]
@@ -37,9 +33,8 @@ class _FakeCursor:
 class _FakeRegistry:
     name = PROFILES_COLLECTION
 
-    def __init__(self, docs: dict[str, dict | None], *, unauthorized: bool = False) -> None:
+    def __init__(self, docs: dict[str, dict | None]) -> None:
         self.docs = docs
-        self.unauthorized = unauthorized
         self.find_calls = 0
 
     def find(self, filter: dict) -> _FakeCursor:
@@ -48,8 +43,8 @@ class _FakeRegistry:
 
 
 class _FakeDatabase:
-    def __init__(self, docs: dict[str, dict | None], *, unauthorized: bool = False) -> None:
-        self.registry = _FakeRegistry(docs, unauthorized=unauthorized)
+    def __init__(self, docs: dict[str, dict | None]) -> None:
+        self.registry = _FakeRegistry(docs)
 
     def __getitem__(self, name: str) -> _FakeRegistry:
         assert name == PROFILES_COLLECTION
@@ -127,7 +122,6 @@ async def test_list_profiles(docs: dict, expected: list[tuple[str, str, bool]]):
     assert [
         (profile.collection, profile.display_name, profile.default) for profile in listing.profiles
     ] == expected
-    assert listing.auth_limited is False
 
 
 async def test_list_profiles_sorts_other_profiles_by_label():
@@ -156,16 +150,6 @@ async def test_list_profiles_carries_the_registry_fields():
     assert health.icon == "hospital"
     assert health.queries == (DemoQuery(label="Marge", message="What is due?"),)
     assert health.system_prompt == "Answer as the member assistant."
-
-
-async def test_list_profiles_reports_an_auth_limited_registry():
-    database = _FakeDatabase({"chunks": _profile("Docs")}, unauthorized=True)
-
-    listing = await list_profiles(database, default_collection="chunks")
-
-    assert listing.auth_limited is True
-    assert [profile.collection for profile in listing.profiles] == ["chunks"]
-    assert listing.default.display_name == "chunks"
 
 
 async def test_load_profile_listing_caches_within_the_ttl():
@@ -241,7 +225,3 @@ def test_rejected_profile_message_names_the_value_and_the_fallback():
 
     assert '"unknown"' in message
     assert '"chunks"' in message
-
-
-def test_collection_scoped_grant_message_names_the_module_input():
-    assert "db_access.collection_name" in COLLECTION_SCOPED_GRANT_MESSAGE

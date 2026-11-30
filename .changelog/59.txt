@@ -33,3 +33,7 @@ module: Renames the CloudFront VPC origin to include its load balancer region, s
 ```release-note:bug
 module: Rebuilds the app image when the ECR repository changes, so deploying into another AWS region pushes the image instead of leaving the ECS service unable to pull it
 ```
+
+```release-note:breaking-change
+module: Removes `chatbot.db_access.collection_name` and the extra-apps collection grant, because the database user now always has its role on the whole database so the chat profile dropdown can read every registered collection
+```

@@ -18,7 +18,7 @@ def _settings() -> HybridSearchSettings:
 
 def _capture(monkeypatch) -> list:
     calls: list = []
-    monkeypatch.setattr(cmd_module, "get_settings", _settings)
+    monkeypatch.setattr(cmd_module, "settings_from_env_file", lambda _env_file=None: _settings())
     monkeypatch.setattr(cmd_module, "apply_log_level", lambda _level: None)
     monkeypatch.setattr(
         cmd_module,
@@ -45,7 +45,7 @@ def test_cmd_register_corpus_passes_the_manifest(monkeypatch, tmp_path):
     calls = _capture(monkeypatch)
     corpus = _corpus(tmp_path)
 
-    cmd_register_corpus(corpus=corpus, force=True)
+    cmd_register_corpus(corpus=corpus, force=True, env_file=None)
 
     input = calls[0]
     assert input.collection == "healthcare"
@@ -62,18 +62,35 @@ def test_cmd_register_corpus_exits_on_manifest_error(monkeypatch, tmp_path):
     _capture(monkeypatch)
 
     with pytest.raises(typer.Exit) as excinfo:
-        cmd_register_corpus(corpus=tmp_path, force=False)
+        cmd_register_corpus(corpus=tmp_path, force=False, env_file=None)
 
     assert excinfo.value.exit_code == 1
 
 
 def test_cmd_register_corpus_exits_nonzero(monkeypatch, tmp_path):
-    monkeypatch.setattr(cmd_module, "get_settings", _settings)
+    monkeypatch.setattr(cmd_module, "settings_from_env_file", lambda _env_file=None: _settings())
     monkeypatch.setattr(cmd_module, "apply_log_level", lambda _level: None)
     monkeypatch.setattr(cmd_module, "register", lambda _input: RegisterResult(exit_code=1))
     corpus = _corpus(tmp_path)
 
     with pytest.raises(typer.Exit) as excinfo:
-        cmd_register_corpus(corpus=corpus, force=False)
+        cmd_register_corpus(corpus=corpus, force=False, env_file=None)
 
     assert excinfo.value.exit_code == 1
+
+
+def test_cmd_register_corpus_loads_the_env_file(monkeypatch, tmp_path):
+    _capture(monkeypatch)
+    seen: list[Path | None] = []
+    monkeypatch.setattr(
+        cmd_module,
+        "settings_from_env_file",
+        lambda env_file: seen.append(env_file) or _settings(),
+    )
+    corpus = _corpus(tmp_path)
+    env_file = tmp_path / ".env.local"
+    env_file.write_text('MONGODB_URI="mongodb://example"\n')
+
+    cmd_register_corpus(corpus=corpus, force=False, env_file=env_file)
+
+    assert seen == [env_file]
