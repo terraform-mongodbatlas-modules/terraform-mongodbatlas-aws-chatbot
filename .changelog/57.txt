@@ -7,5 +7,9 @@ module: Restates a follow-up as a standalone question before the search runs and
 ```
 
 ```release-note:enhancement
+module: Adds optional reranking of the hybrid search results with `$rerank` through `chatbot.rerank_results`, with a "Rerank results" switch in the chat settings
+```
+
+```release-note:enhancement
 module: Adds `chatbot.llm_max_snippets` to set how many of the retrieved chunks the model reads for each answer
 ```
