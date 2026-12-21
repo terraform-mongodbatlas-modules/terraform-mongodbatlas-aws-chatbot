@@ -9,6 +9,7 @@ NOTES:
 * module: Deployments created before this fix replace `prepare_build_dirs` and `render_assets` once, because the artifacts root is now a replacement trigger ([#54](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/54))
 * module: Renames the CloudFront VPC origin to include its load balancer region, so an existing deployment must replace that origin once with `terraform apply -replace`; CloudFront rejects a rename while a distribution uses the origin ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
 * module: Stores ingest state per chunks collection (`chunks_ingest_state`) so two profiles do not skip each other's files; the first start after upgrade re-ingests every document and the old `ingest_state` collection can be dropped ([#59](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/59))
+* provider/mongodbatlas: Requires minimum version 2.22.0 ([#70](https://github.com/terraform-mongodbatlas-modules/terraform-mongodbatlas-aws-chatbot/pull/70))
 
 ENHANCEMENTS:
 
