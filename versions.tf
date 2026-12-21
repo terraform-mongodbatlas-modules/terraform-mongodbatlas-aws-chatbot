@@ -4,7 +4,7 @@ terraform {
   required_providers {
     mongodbatlas = {
       source  = "mongodb/mongodbatlas"
-      version = "~> 2.18"
+      version = "~> 2.22"
     }
     aws = {
       source  = "hashicorp/aws"
