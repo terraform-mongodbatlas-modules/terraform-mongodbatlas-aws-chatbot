@@ -89,7 +89,7 @@ jobs:
           provider-ref: ${{ inputs.provider_ref }}
       # === OK_EDIT: path-sync job-apply-setup ===
       - name: Authenticate to AWS
-        uses: aws-actions/configure-aws-credentials@d862ab49705287480520a58d4b84bba8051c1a21 # v6
+        uses: aws-actions/configure-aws-credentials@1368e44d581c565c6f945a0c2c5877c62ede1d97 # v6
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
